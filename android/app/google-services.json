@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "613603785414",
+    "project_id": "connext-app-jazeel",
+    "storage_bucket": "connext-app-jazeel.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:613603785414:android:4f5c5e6e1e8a5aab4c35c7",
+        "android_client_info": {
+          "package_name": "com.connext.connext_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAA3Lpy_r116S3aokwD5X7Dr00yzcIsggc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

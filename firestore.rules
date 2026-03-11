@@ -1,0 +1,107 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Auth helpers ──────────────────────────────────────────────────────────
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    // Supports both:
+    //  • Custom JWT claim (set via Firebase Admin SDK) — fast, no extra read
+    //  • Firestore role field — fallback for role-based admins without claims
+    function isAdmin() {
+      return request.auth.token.admin == true
+        || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin";
+    }
+
+    // ── Users ────────────────────────────────────────────────────────────────
+    // Users can read/write their own profile.
+    // Admins can read any user doc (for email lookup in strikes screen).
+    match /users/{userId} {
+      allow read: if request.auth != null
+        && (request.auth.uid == userId || isAdmin());
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // ── Communities ──────────────────────────────────────────────────────────
+    // Strict condition-based access for patients.
+    match /communities/{communityId} {
+      allow read: if request.auth != null
+        && communityId in get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.conditions;
+    }
+
+    // ── Messages ─────────────────────────────────────────────────────────────
+    // Strict condition-based access.
+    match /communities/{communityId}/messages/{messageId} {
+      allow read, write: if request.auth != null
+        && communityId in get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.conditions;
+    }
+
+    // ── Reports ──────────────────────────────────────────────────────────────
+    // Any authenticated user can create a report.
+    // Reporters can read their own reports; admins can read all.
+    // Only admins can update status; deletes disallowed.
+    match /reports/{reportId} {
+      allow create: if isAuth()
+        && request.resource.data.reporterId == request.auth.uid;
+
+      // Admin override: admins see all; reporters see their own
+      allow read: if isAuth()
+        && (
+             resource.data.reporterId == request.auth.uid
+             || isAdmin()
+           );
+
+      allow update: if isAuth() && isAdmin();
+      allow delete: if false;
+    }
+
+    // ── User Moderation ───────────────────────────────────────────────────────
+    // Users read their own record; admins read all.
+    // Create is self-init only (strikes == 0).
+    // Update: users can only increment strikes or self-ban; admins can do anything.
+    // Deletes disallowed.
+    match /user_moderation/{uid} {
+      allow read: if isAuth()
+        && (request.auth.uid == uid || isAdmin());
+
+      allow create: if isAuth()
+        && request.auth.uid == uid
+        && request.resource.data.strikes == 0;
+
+      allow update: if isAuth()
+        && (
+             isAdmin()
+             || (
+                  request.auth.uid == uid
+                  && request.resource.data.strikes >= resource.data.strikes
+                  && (
+                       request.resource.data.isBanned == resource.data.isBanned
+                       || request.resource.data.isBanned == true
+                     )
+                )
+           );
+
+      allow delete: if false;
+    }
+
+    // ── Private Chats ─────────────────────────────────────────────────────────
+    match /private_chats/{chatId} {
+      allow read, write: if request.auth != null
+        && request.auth.uid in resource.data.members;
+    }
+
+    match /private_chats/{chatId}/messages/{messageId} {
+      allow read, write: if request.auth != null
+        && request.auth.uid in get(
+          /databases/$(database)/documents/private_chats/$(chatId)
+        ).data.members;
+    }
+  }
+}

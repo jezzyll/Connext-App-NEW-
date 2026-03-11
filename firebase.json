@@ -1,0 +1,28 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "connext-app-jazeel",
+          "appId": "1:613603785414:android:4f5c5e6e1e8a5aab4c35c7",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "connext-app-jazeel",
+          "configurations": {
+            "android": "1:613603785414:android:4f5c5e6e1e8a5aab4c35c7",
+            "web": "1:613603785414:web:7708b5e0dc01c1414c35c7"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "database": "(default)",
+    "location": "asia-south1",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}
